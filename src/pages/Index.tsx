@@ -7,6 +7,7 @@ import MapView from '@/components/farm/MapView';
 import EnvironmentPanel from '@/components/farm/EnvironmentPanel';
 import TreeRecommendations from '@/components/farm/TreeRecommendations';
 import AnalyticsDashboard from '@/components/farm/AnalyticsDashboard';
+import FarmDesigner from '@/components/farm/FarmDesigner';
 import { TreeSpecies, EnvironmentData, TreeRecommendation, PlantingArea, FarmAnalytics } from '@/types/farm';
 import { Sprout, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -130,6 +131,15 @@ const Index = () => {
     toast.success(`Selected ${tree.common_name} - Ready to add to farm design`);
   };
 
+  const handleAddPlantingArea = (area: PlantingArea) => {
+    setPlantingAreas([...plantingAreas, area]);
+  };
+
+  const handleRemovePlantingArea = (index: number) => {
+    setPlantingAreas(plantingAreas.filter((_, i) => i !== index));
+    toast.success('Planting area removed');
+  };
+
   // Calculate analytics from planting areas
   const analytics: FarmAnalytics | null = plantingAreas.length > 0 && treeSpecies && treeSpecies.length > 0 ? (() => {
     const speciesMetrics = plantingAreas.map(area => {
@@ -212,11 +222,12 @@ const Index = () => {
       {/* Main Content */}
       <div className="container mx-auto px-4 py-8">
         <Tabs defaultValue="map" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 max-w-2xl">
+          <TabsList className="grid w-full grid-cols-5 max-w-3xl">
             <TabsTrigger value="map">1. Location</TabsTrigger>
             <TabsTrigger value="environment" disabled={!location}>2. Environment</TabsTrigger>
             <TabsTrigger value="trees" disabled={!environmentData}>3. Trees</TabsTrigger>
-            <TabsTrigger value="analytics" disabled={plantingAreas.length === 0}>4. Analytics</TabsTrigger>
+            <TabsTrigger value="design" disabled={!parcel}>4. Design</TabsTrigger>
+            <TabsTrigger value="analytics" disabled={plantingAreas.length === 0}>5. Analytics</TabsTrigger>
           </TabsList>
 
           <TabsContent value="map" className="space-y-6">
@@ -264,6 +275,23 @@ const Index = () => {
             ) : (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">Click "Get Tree Recommendations" to see suitable species</p>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="design" className="space-y-6">
+            {parcel ? (
+              <FarmDesigner
+                selectedTree={selectedTree}
+                parcelAreaHectares={parcel.areaHectares}
+                plantingAreas={plantingAreas}
+                onAddPlantingArea={handleAddPlantingArea}
+                onRemovePlantingArea={handleRemovePlantingArea}
+                treeSpecies={treeSpecies || []}
+              />
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">Define a parcel on the map first</p>
               </div>
             )}
           </TabsContent>
