@@ -18,6 +18,7 @@ interface FarmDesignerProps {
   onRemovePlantingArea: (index: number) => void;
   treeSpecies: TreeSpecies[];
   recommendations?: TreeSpecies[];
+  onSelectTree: (tree: TreeSpecies) => void;
 }
 
 export default function FarmDesigner({
@@ -29,6 +30,7 @@ export default function FarmDesigner({
   onRemovePlantingArea,
   treeSpecies,
   recommendations,
+  onSelectTree,
 }: FarmDesignerProps) {
   const [areaSize, setAreaSize] = useState('');
   const [density, setDensity] = useState('');
@@ -86,8 +88,8 @@ export default function FarmDesigner({
         <Alert>
           <Info className="h-4 w-4" />
           <AlertDescription>
-            <strong>Custom Drawing Mode:</strong> Select a tree species below, then use the map to draw where you want to place them within your parcel.
-            The drawing tool will appear on the map when a tree is selected.
+            <strong>Custom Drawing Mode:</strong> Select a tree species below, then use the map below to draw where you want to place them within your parcel.
+            Click "Draw Tree Area" on the map to start drawing. Press 'S' to save your drawing.
           </AlertDescription>
         </Alert>
       )}
@@ -114,7 +116,11 @@ export default function FarmDesigner({
           <div className="space-y-4 p-4 border rounded-lg">
             <div>
               <Label htmlFor="treeSelect">Select Tree Species</Label>
-              <Select value={selectedTreeId} onValueChange={setSelectedTreeId}>
+              <Select value={selectedTreeId} onValueChange={(id) => {
+                setSelectedTreeId(id);
+                const tree = treeSpecies.find(t => t.id === id);
+                if (tree) onSelectTree(tree);
+              }}>
                 <SelectTrigger id="treeSelect">
                   <SelectValue placeholder="Choose a tree species" />
                 </SelectTrigger>

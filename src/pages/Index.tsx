@@ -284,16 +284,28 @@ const Index = () => {
 
           <TabsContent value="design" className="space-y-6">
             {parcel ? (
-              <FarmDesigner
-                selectedTree={selectedTree}
-                parcelAreaHectares={parcel.areaHectares}
-                parcelCoordinates={parcel.coordinates}
-                plantingAreas={plantingAreas}
-                onAddPlantingArea={handleAddPlantingArea}
-                onRemovePlantingArea={handleRemovePlantingArea}
-                treeSpecies={treeSpecies || []}
-                recommendations={recommendations}
-              />
+              <div className="space-y-6">
+                <FarmDesigner
+                  selectedTree={selectedTree}
+                  parcelAreaHectares={parcel.areaHectares}
+                  parcelCoordinates={parcel.coordinates}
+                  plantingAreas={plantingAreas}
+                  onAddPlantingArea={handleAddPlantingArea}
+                  onRemovePlantingArea={handleRemovePlantingArea}
+                  treeSpecies={treeSpecies || []}
+                  recommendations={recommendations}
+                  onSelectTree={handleSelectTree}
+                />
+                <div className="h-[600px] rounded-lg overflow-hidden shadow-medium border">
+                  <MapView
+                    onLocationSelect={() => {}}
+                    onParcelDefined={() => {}}
+                    selectedTree={selectedTree}
+                    parcelCoordinates={parcel.coordinates}
+                    onTreeAreaCreated={handleAddPlantingArea}
+                  />
+                </div>
+              </div>
             ) : (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">Define a parcel on the map first</p>
