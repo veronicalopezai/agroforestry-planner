@@ -288,6 +288,7 @@ const Index = () => {
                 onAddPlantingArea={handleAddPlantingArea}
                 onRemovePlantingArea={handleRemovePlantingArea}
                 treeSpecies={treeSpecies || []}
+                recommendations={recommendations}
               />
             ) : (
               <div className="text-center py-12">

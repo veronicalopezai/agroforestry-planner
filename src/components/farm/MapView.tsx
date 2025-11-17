@@ -86,7 +86,8 @@ function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [numb
     setIsDrawing(true);
   };
 
-  const saveParcel = () => {
+  const saveParcel = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (pointsRef.current.length >= 3) {
       const areaHectares = calculatePolygonArea(pointsRef.current);
       onParcelDefined(pointsRef.current, areaHectares);
@@ -94,7 +95,8 @@ function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [numb
     }
   };
 
-  const cancelDrawing = () => {
+  const cancelDrawing = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (polygon) {
       map.removeLayer(polygon);
       setPolygon(null);
@@ -104,10 +106,13 @@ function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [numb
   };
 
   return (
-    <div className="absolute top-4 left-4 z-[1000] flex flex-col gap-2">
+    <div className="absolute top-4 left-4 z-[1000] flex flex-col gap-2" onClick={(e) => e.stopPropagation()}>
       {!isDrawing ? (
         <Button
-          onClick={startDrawing}
+          onClick={(e) => {
+            e.stopPropagation();
+            startDrawing();
+          }}
           className="bg-primary hover:bg-primary/90 shadow-lg"
         >
           <Square className="mr-2 h-4 w-4" />

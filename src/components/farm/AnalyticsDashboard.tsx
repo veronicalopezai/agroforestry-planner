@@ -3,6 +3,7 @@ import { FarmAnalytics } from '@/types/farm';
 import { DollarSign, Droplets, Clock, TrendingUp, Users } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Badge } from '@/components/ui/badge';
+import AnalyticsExplanation from './AnalyticsExplanation';
 
 interface AnalyticsDashboardProps {
   analytics: FarmAnalytics | null;
@@ -193,6 +194,9 @@ export default function AnalyticsDashboard({ analytics }: AnalyticsDashboardProp
           </ResponsiveContainer>
         </CardContent>
       </Card>
+
+      {/* Explanation of Calculations */}
+      <AnalyticsExplanation />
     </div>
   );
 }
