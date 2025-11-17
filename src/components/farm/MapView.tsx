@@ -111,6 +111,14 @@ function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [numb
   );
 }
 
+function MapUpdater({ center }: { center: [number, number] }) {
+  const map = useMap();
+  useEffect(() => {
+    map.setView(center, map.getZoom());
+  }, [center, map]);
+  return null;
+}
+
 function LocationMarker({ onLocationSelect }: { onLocationSelect: (lat: number, lon: number) => void }) {
   const [position, setPosition] = useState<L.LatLng | null>(null);
   const map = useMapEvents({
@@ -174,7 +182,7 @@ export default function MapView({ onLocationSelect, onParcelDefined }: MapViewPr
       </Card>
 
       <MapContainer
-        center={center}
+        center={[40.7128, -74.0060]}
         zoom={13}
         style={{ height: '100%', width: '100%' }}
         className="rounded-lg"
@@ -183,6 +191,7 @@ export default function MapView({ onLocationSelect, onParcelDefined }: MapViewPr
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <MapUpdater center={center} />
         <LocationMarker onLocationSelect={onLocationSelect} />
         <DrawControl onParcelDefined={onParcelDefined} />
       </MapContainer>
