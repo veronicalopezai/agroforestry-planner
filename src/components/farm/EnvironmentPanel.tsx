@@ -33,6 +33,19 @@ const generateMonthlySunlight = (latitude: number) => {
   }));
 };
 
+const generateMonthlyTemperature = (avgTemp: number, latitude: number) => {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // Temperature variation pattern (Northern hemisphere)
+  const variation = latitude > 0 
+    ? [-8, -6, -2, 3, 8, 12, 14, 13, 9, 3, -3, -7]
+    : [14, 13, 9, 3, -3, -7, -8, -6, -2, 3, 8, 12];
+  
+  return months.map((month, i) => ({
+    month,
+    temp: Math.round(avgTemp + variation[i])
+  }));
+};
+
 export default function EnvironmentPanel({ data, loading }: EnvironmentPanelProps) {
   if (loading) {
     return (
@@ -63,6 +76,7 @@ export default function EnvironmentPanel({ data, loading }: EnvironmentPanelProp
 
   const monthlyRainfall = generateMonthlyRainfall(data.annualRainfallMm);
   const monthlySunlight = generateMonthlySunlight(data.latitude || 40);
+  const monthlyTemperature = generateMonthlyTemperature(data.averageTemperature, data.latitude || 40);
 
   return (
     <div className="space-y-6">
@@ -241,6 +255,54 @@ export default function EnvironmentPanel({ data, loading }: EnvironmentPanelProp
           </ResponsiveContainer>
           <p className="text-xs text-muted-foreground mt-2 text-center">
             *Based on latitude and typical seasonal variation
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Monthly Temperature Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Cloud className="h-4 w-4 text-primary" />
+            Average Monthly Temperature
+          </CardTitle>
+          <CardDescription>
+            Temperature variation throughout the year (avg: {data.averageTemperature}°C)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={monthlyTemperature}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+              <XAxis 
+                dataKey="month"
+                className="text-xs"
+                tick={{ fill: 'hsl(var(--muted-foreground))' }}
+              />
+              <YAxis 
+                className="text-xs"
+                tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                label={{ value: '°C', angle: -90, position: 'insideLeft', fill: 'hsl(var(--muted-foreground))' }}
+              />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: 'hsl(var(--card))',
+                  border: '1px solid hsl(var(--border))',
+                  borderRadius: '6px'
+                }}
+                labelStyle={{ color: 'hsl(var(--foreground))' }}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="temp" 
+                stroke="hsl(var(--primary))" 
+                strokeWidth={2}
+                dot={{ fill: 'hsl(var(--primary))' }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+          <p className="text-xs text-muted-foreground mt-2 text-center">
+            *Estimated based on average temperature and seasonal patterns
           </p>
         </CardContent>
       </Card>
