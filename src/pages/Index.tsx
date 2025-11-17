@@ -62,7 +62,7 @@ const Index = () => {
   };
 
   const handleGetRecommendations = () => {
-    if (!environmentData || !treeSpecies) {
+    if (!environmentData || !treeSpecies || treeSpecies.length === 0) {
       toast.error('Please select a location first');
       return;
     }
@@ -131,9 +131,10 @@ const Index = () => {
   };
 
   // Calculate analytics from planting areas
-  const analytics: FarmAnalytics | null = plantingAreas.length > 0 && treeSpecies ? (() => {
+  const analytics: FarmAnalytics | null = plantingAreas.length > 0 && treeSpecies && treeSpecies.length > 0 ? (() => {
     const speciesMetrics = plantingAreas.map(area => {
-      const tree = treeSpecies.find(t => t.id === area.treeSpeciesId)!;
+      const tree = treeSpecies.find(t => t.id === area.treeSpeciesId);
+      if (!tree) return null;
       const numTrees = area.numberOfTrees;
 
       return {
@@ -147,7 +148,7 @@ const Index = () => {
           ? (tree.average_yield_per_year || 0) / tree.water_consumption_liters_per_year
           : 0,
       };
-    });
+    }).filter((m): m is NonNullable<typeof m> => m !== null);
 
     const totalInitialInvestment = plantingAreas.reduce((sum, area) => {
       const tree = treeSpecies.find(t => t.id === area.treeSpeciesId)!;
@@ -158,7 +159,8 @@ const Index = () => {
     const projectedRevenueByYear = Array.from({ length: 10 }, (_, i) => {
       const year = i + 1;
       const revenue = plantingAreas.reduce((sum, area) => {
-        const tree = treeSpecies.find(t => t.id === area.treeSpeciesId)!;
+        const tree = treeSpecies.find(t => t.id === area.treeSpeciesId);
+        if (!tree) return sum;
         const yieldData = tree.yield_by_year.find(y => y.year === year);
         const yieldKg = yieldData ? yieldData.yieldKg : 0;
         return sum + area.numberOfTrees * yieldKg * (tree.price_per_kg_fruit || 0);
