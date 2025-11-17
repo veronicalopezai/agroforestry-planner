@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TreeSpecies, PlantingArea } from '@/types/farm';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,6 +15,7 @@ interface FarmDesignerProps {
   onAddPlantingArea: (area: PlantingArea) => void;
   onRemovePlantingArea: (index: number) => void;
   treeSpecies: TreeSpecies[];
+  recommendations?: TreeSpecies[];
 }
 
 export default function FarmDesigner({
@@ -23,15 +25,18 @@ export default function FarmDesigner({
   onAddPlantingArea,
   onRemovePlantingArea,
   treeSpecies,
+  recommendations,
 }: FarmDesignerProps) {
   const [areaSize, setAreaSize] = useState('');
   const [density, setDensity] = useState('');
+  const [selectedTreeId, setSelectedTreeId] = useState<string>(selectedTree?.id || '');
 
   const usedArea = plantingAreas.reduce((sum, area) => sum + area.areaHectares, 0);
   const availableArea = parcelAreaHectares - usedArea;
 
   const handleAddArea = () => {
-    if (!selectedTree) {
+    const tree = treeSpecies.find(t => t.id === selectedTreeId);
+    if (!tree) {
       toast.error('Please select a tree species first');
       return;
     }
@@ -60,14 +65,14 @@ export default function FarmDesigner({
     const newArea: PlantingArea = {
       id: `area-${Date.now()}`,
       coordinates: [],
-      treeSpeciesId: selectedTree.id,
+      treeSpeciesId: tree.id,
       treesPerHectare,
       areaHectares: areaSizeNum,
       numberOfTrees,
     };
 
     onAddPlantingArea(newArea);
-    toast.success(`Added ${numberOfTrees} ${selectedTree.common_name} trees`);
+    toast.success(`Added ${numberOfTrees} ${tree.common_name} trees`);
     setAreaSize('');
     setDensity('');
   };
@@ -93,15 +98,29 @@ export default function FarmDesigner({
             </div>
           </div>
 
-          {selectedTree && (
-            <div className="space-y-4 p-4 border rounded-lg">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="font-medium">{selectedTree.common_name}</h4>
-                  <p className="text-sm text-muted-foreground">{selectedTree.scientific_name}</p>
-                </div>
-              </div>
+          <div className="space-y-4 p-4 border rounded-lg">
+            <div>
+              <Label htmlFor="treeSelect">Select Tree Species</Label>
+              <Select value={selectedTreeId} onValueChange={setSelectedTreeId}>
+                <SelectTrigger id="treeSelect">
+                  <SelectValue placeholder="Choose a tree species" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(recommendations && recommendations.length > 0 ? recommendations : treeSpecies).map(tree => (
+                    <SelectItem key={tree.id} value={tree.id}>
+                      {tree.common_name} ({tree.scientific_name})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                {recommendations && recommendations.length > 0 
+                  ? 'Showing recommended species for your location'
+                  : 'Showing all available species'}
+              </p>
+            </div>
 
+            {selectedTreeId && (
               <div className="space-y-3">
                 <div>
                   <Label htmlFor="areaSize">Area Size (hectares)</Label>
@@ -147,14 +166,8 @@ export default function FarmDesigner({
                   Add Planting Area
                 </Button>
               </div>
-            </div>
-          )}
-
-          {!selectedTree && (
-            <div className="text-center py-6 text-muted-foreground">
-              Select a tree species from the Trees tab to start designing
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </Card>
 
