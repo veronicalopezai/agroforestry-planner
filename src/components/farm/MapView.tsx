@@ -70,23 +70,12 @@ function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [numb
       }
     };
 
-    const handleDblClick = (e: L.LeafletMouseEvent) => {
-      L.DomEvent.stopPropagation(e);
-      if (pointsRef.current.length >= 3) {
-        const areaHectares = calculatePolygonArea(pointsRef.current);
-        onParcelDefined(pointsRef.current, areaHectares);
-        setIsDrawing(false);
-      }
-    };
-
     map.on('click', handleClick);
-    map.on('dblclick', handleDblClick);
 
     return () => {
       map.off('click', handleClick);
-      map.off('dblclick', handleDblClick);
     };
-  }, [isDrawing, map, polygon, onParcelDefined]);
+  }, [isDrawing, map, polygon]);
 
   const startDrawing = () => {
     if (polygon) {
@@ -97,16 +86,52 @@ function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [numb
     setIsDrawing(true);
   };
 
+  const saveParcel = () => {
+    if (pointsRef.current.length >= 3) {
+      const areaHectares = calculatePolygonArea(pointsRef.current);
+      onParcelDefined(pointsRef.current, areaHectares);
+      setIsDrawing(false);
+    }
+  };
+
+  const cancelDrawing = () => {
+    if (polygon) {
+      map.removeLayer(polygon);
+      setPolygon(null);
+    }
+    pointsRef.current = [];
+    setIsDrawing(false);
+  };
+
   return (
-    <div className="absolute top-4 left-4 z-[1000]">
-      <Button
-        onClick={startDrawing}
-        className="bg-primary hover:bg-primary/90 shadow-lg"
-        disabled={isDrawing}
-      >
-        <Square className="mr-2 h-4 w-4" />
-        {isDrawing ? 'Drawing... (Double-click to finish)' : 'Draw Parcel'}
-      </Button>
+    <div className="absolute top-4 left-4 z-[1000] flex flex-col gap-2">
+      {!isDrawing ? (
+        <Button
+          onClick={startDrawing}
+          className="bg-primary hover:bg-primary/90 shadow-lg"
+        >
+          <Square className="mr-2 h-4 w-4" />
+          Draw Parcel
+        </Button>
+      ) : (
+        <>
+          <Button
+            onClick={saveParcel}
+            className="bg-primary hover:bg-primary/90 shadow-lg"
+            disabled={pointsRef.current.length < 3}
+          >
+            <Square className="mr-2 h-4 w-4" />
+            Save Parcel ({pointsRef.current.length} points)
+          </Button>
+          <Button
+            onClick={cancelDrawing}
+            variant="secondary"
+            className="shadow-lg"
+          >
+            Cancel
+          </Button>
+        </>
+      )}
     </div>
   );
 }
