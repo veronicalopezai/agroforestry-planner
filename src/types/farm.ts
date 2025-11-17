@@ -56,6 +56,8 @@ export interface EnvironmentData {
   slope: 'low' | 'medium' | 'high';
   sunlight: 'full sun' | 'partial shade' | 'shade tolerant';
   growingSeasonDays: number;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface PlantingArea {

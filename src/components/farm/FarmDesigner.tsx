@@ -5,12 +5,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TreeSpecies, PlantingArea } from '@/types/farm';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Info } from 'lucide-react';
 import { toast } from 'sonner';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface FarmDesignerProps {
   selectedTree: TreeSpecies | null;
   parcelAreaHectares: number;
+  parcelCoordinates: [number, number][] | null;
   plantingAreas: PlantingArea[];
   onAddPlantingArea: (area: PlantingArea) => void;
   onRemovePlantingArea: (index: number) => void;
@@ -21,6 +23,7 @@ interface FarmDesignerProps {
 export default function FarmDesigner({
   selectedTree,
   parcelAreaHectares,
+  parcelCoordinates,
   plantingAreas,
   onAddPlantingArea,
   onRemovePlantingArea,
@@ -79,6 +82,16 @@ export default function FarmDesigner({
 
   return (
     <div className="space-y-6">
+      {parcelCoordinates && (
+        <Alert>
+          <Info className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Custom Drawing Mode:</strong> Select a tree species below, then use the map to draw where you want to place them within your parcel.
+            The drawing tool will appear on the map when a tree is selected.
+          </AlertDescription>
+        </Alert>
+      )}
+      
       <Card className="p-6">
         <h3 className="text-lg font-semibold mb-4">Farm Design</h3>
         
