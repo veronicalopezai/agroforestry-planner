@@ -49,6 +49,7 @@ interface MapViewProps {
   selectedTree?: TreeSpecies | null;
   parcelCoordinates?: [number, number][] | null;
   onTreeAreaCreated?: (area: PlantingArea) => void;
+  disableAutoCenter?: boolean;
 }
 
 function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [number, number][], areaHectares: number) => void }) {
@@ -139,11 +140,38 @@ function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [numb
   );
 }
 
-function MapUpdater({ center }: { center: [number, number] }) {
+function MapUpdater({ center, disabled }: { center: [number, number], disabled?: boolean }) {
   const map = useMap();
   useEffect(() => {
-    map.setView(center, map.getZoom());
-  }, [center, map]);
+    if (!disabled) {
+      map.setView(center, map.getZoom());
+    }
+  }, [center, map, disabled]);
+  return null;
+}
+
+// Component to render the parcel polygon
+function ParcelPolygon({ coordinates }: { coordinates: [number, number][] }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (coordinates.length >= 3) {
+      const polygon = L.polygon(coordinates, {
+        color: '#2D5016',
+        fillColor: '#90EE90',
+        fillOpacity: 0.2,
+        weight: 2,
+      }).addTo(map);
+
+      // Fit map to show the entire parcel
+      map.fitBounds(polygon.getBounds(), { padding: [50, 50] });
+
+      return () => {
+        map.removeLayer(polygon);
+      };
+    }
+  }, [coordinates, map]);
+
   return null;
 }
 
@@ -165,11 +193,24 @@ export default function MapView({
   onParcelDefined, 
   selectedTree,
   parcelCoordinates,
-  onTreeAreaCreated 
+  onTreeAreaCreated,
+  disableAutoCenter = false
 }: MapViewProps) {
   const [lat, setLat] = useState('40.7128');
   const [lon, setLon] = useState('-74.0060');
   const [center, setCenter] = useState<[number, number]>([40.7128, -74.0060]);
+
+  // Set initial center based on parcel coordinates
+  useEffect(() => {
+    if (parcelCoordinates && parcelCoordinates.length > 0 && disableAutoCenter) {
+      // Calculate center of parcel
+      const avgLat = parcelCoordinates.reduce((sum, coord) => sum + coord[0], 0) / parcelCoordinates.length;
+      const avgLon = parcelCoordinates.reduce((sum, coord) => sum + coord[1], 0) / parcelCoordinates.length;
+      setCenter([avgLat, avgLon]);
+      setLat(avgLat.toString());
+      setLon(avgLon.toString());
+    }
+  }, [parcelCoordinates, disableAutoCenter]);
 
   const handleManualLocation = () => {
     const latNum = parseFloat(lat);
@@ -216,7 +257,7 @@ export default function MapView({
       </Card>
 
       <MapContainer
-        center={[40.7128, -74.0060]}
+        center={center}
         zoom={13}
         style={{ height: '100%', width: '100%' }}
         className="rounded-lg"
@@ -225,9 +266,12 @@ export default function MapView({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <MapUpdater center={center} />
-        <LocationMarker onLocationSelect={onLocationSelect} />
-        <DrawControl onParcelDefined={onParcelDefined} />
+        <MapUpdater center={center} disabled={disableAutoCenter} />
+        {!disableAutoCenter && <LocationMarker onLocationSelect={onLocationSelect} />}
+        {!onTreeAreaCreated && <DrawControl onParcelDefined={onParcelDefined} />}
+        {parcelCoordinates && disableAutoCenter && (
+          <ParcelPolygon coordinates={parcelCoordinates} />
+        )}
         {onTreeAreaCreated && (
           <TreePlacementDrawer 
             parcelPolygon={parcelCoordinates || null}

@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { useMap } from 'react-leaflet';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { TreeSpecies, PlantingArea } from '@/types/farm';
-import { Pencil, X } from 'lucide-react';
+import { Pencil, X, Check } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 interface TreePlacementDrawerProps {
@@ -54,6 +56,8 @@ export default function TreePlacementDrawer({
   const map = useMap();
   const [isDrawing, setIsDrawing] = useState(false);
   const [polygon, setPolygon] = useState<L.Polygon | null>(null);
+  const [density, setDensity] = useState('100'); // trees per hectare
+  const [currentArea, setCurrentArea] = useState(0);
   const pointsRef = useRef<[number, number][]>([]);
 
   useEffect(() => {
@@ -79,42 +83,20 @@ export default function TreePlacementDrawer({
         }).addTo(map);
         setPolygon(newPolygon);
       }
+
+      // Update area calculation
+      if (pointsRef.current.length >= 3) {
+        const area = calculatePolygonArea(pointsRef.current);
+        setCurrentArea(area);
+      }
     };
 
     const handleKeyPress = (e: KeyboardEvent) => {
       if (e.key === 's' || e.key === 'S') {
         e.preventDefault();
-        if (pointsRef.current.length >= 3 && selectedTree) {
-          const areaHectares = calculatePolygonArea(pointsRef.current);
-          const treesPerHectare = 100; // Default density
-          const numberOfTrees = Math.floor(areaHectares * treesPerHectare);
-
-          const newArea: PlantingArea = {
-            id: `area-${Date.now()}`,
-            coordinates: pointsRef.current,
-            treeSpeciesId: selectedTree.id,
-            treesPerHectare,
-            areaHectares,
-            numberOfTrees,
-          };
-
-          onAreaCreated(newArea);
-          
-          // Reset
-          if (polygon) {
-            map.removeLayer(polygon);
-            setPolygon(null);
-          }
-          pointsRef.current = [];
-          setIsDrawing(false);
-        }
+        saveArea();
       } else if (e.key === 'Escape') {
-        if (polygon) {
-          map.removeLayer(polygon);
-          setPolygon(null);
-        }
-        pointsRef.current = [];
-        setIsDrawing(false);
+        cancelDrawing();
       }
     };
 
@@ -133,7 +115,36 @@ export default function TreePlacementDrawer({
       setPolygon(null);
     }
     pointsRef.current = [];
+    setCurrentArea(0);
     setIsDrawing(true);
+  };
+
+  const saveArea = () => {
+    if (pointsRef.current.length >= 3 && selectedTree) {
+      const areaHectares = calculatePolygonArea(pointsRef.current);
+      const treesPerHectare = parseFloat(density);
+      const numberOfTrees = Math.floor(areaHectares * treesPerHectare);
+
+      const newArea: PlantingArea = {
+        id: `area-${Date.now()}`,
+        coordinates: pointsRef.current,
+        treeSpeciesId: selectedTree.id,
+        treesPerHectare,
+        areaHectares,
+        numberOfTrees,
+      };
+
+      onAreaCreated(newArea);
+      
+      // Reset
+      if (polygon) {
+        map.removeLayer(polygon);
+        setPolygon(null);
+      }
+      pointsRef.current = [];
+      setCurrentArea(0);
+      setIsDrawing(false);
+    }
   };
 
   const cancelDrawing = () => {
@@ -142,6 +153,7 @@ export default function TreePlacementDrawer({
       setPolygon(null);
     }
     pointsRef.current = [];
+    setCurrentArea(0);
     setIsDrawing(false);
   };
 
@@ -160,7 +172,7 @@ export default function TreePlacementDrawer({
           Draw {selectedTree.common_name} Area
         </Button>
       ) : (
-        <div className="bg-card/95 backdrop-blur-sm p-4 rounded-lg shadow-lg space-y-3">
+        <div className="bg-card/95 backdrop-blur-sm p-4 rounded-lg shadow-lg space-y-3 max-w-xs">
           <div className="flex items-center justify-between">
             <div className="font-medium">Drawing Tree Area</div>
             <Button
@@ -175,6 +187,33 @@ export default function TreePlacementDrawer({
           <Badge variant="secondary" className="w-full justify-center">
             {selectedTree.common_name}
           </Badge>
+          
+          <div className="space-y-2">
+            <Label htmlFor="density" className="text-xs">Planting Density (trees/hectare)</Label>
+            <Input
+              id="density"
+              type="number"
+              min="10"
+              max="500"
+              value={density}
+              onChange={(e) => setDensity(e.target.value)}
+              className="h-8 text-sm"
+            />
+          </div>
+
+          {currentArea > 0 && (
+            <div className="p-2 bg-primary/10 rounded text-sm space-y-1">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Area:</span>
+                <span className="font-semibold">{currentArea.toFixed(3)} ha</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Trees:</span>
+                <span className="font-semibold">{Math.floor(currentArea * parseFloat(density))} trees</span>
+              </div>
+            </div>
+          )}
+
           <div className="text-xs space-y-1">
             <div className="text-muted-foreground">
               Click to add points within your parcel
@@ -186,6 +225,16 @@ export default function TreePlacementDrawer({
               Press 'ESC' to cancel
             </div>
           </div>
+
+          <Button 
+            onClick={saveArea} 
+            disabled={pointsRef.current.length < 3}
+            className="w-full"
+            size="sm"
+          >
+            <Check className="mr-2 h-4 w-4" />
+            Save Area
+          </Button>
         </div>
       )}
     </div>
