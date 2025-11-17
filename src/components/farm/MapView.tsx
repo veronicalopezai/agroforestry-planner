@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { MapPin, Square } from 'lucide-react';
+
+// Fix for default marker icon
+import icon from 'leaflet/dist/images/marker-icon.png';
+import iconShadow from 'leaflet/dist/images/marker-shadow.png';
+
+let DefaultIcon = L.icon({
+  iconUrl: icon,
+  shadowUrl: iconShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+});
+
+L.Marker.prototype.options.icon = DefaultIcon;
+
+// Helper function to calculate polygon area in hectares
+function calculatePolygonArea(latlngs: [number, number][]): number {
+  if (latlngs.length < 3) return 0;
+  
+  let area = 0;
+  const R = 6371000; // Earth's radius in meters
+  
+  for (let i = 0; i < latlngs.length; i++) {
+    const j = (i + 1) % latlngs.length;
+    const lat1 = latlngs[i][0] * Math.PI / 180;
+    const lat2 = latlngs[j][0] * Math.PI / 180;
+    const lng1 = latlngs[i][1] * Math.PI / 180;
+    const lng2 = latlngs[j][1] * Math.PI / 180;
+    
+    area += (lng2 - lng1) * (2 + Math.sin(lat1) + Math.sin(lat2));
+  }
+  
+  area = Math.abs(area * R * R / 2);
+  return area / 10000; // Convert to hectares
+}
+
+interface MapViewProps {
+  onLocationSelect: (lat: number, lon: number) => void;
+  onParcelDefined: (coordinates: [number, number][], areaHectares: number) => void;
+}
+
+function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [number, number][], areaHectares: number) => void }) {
+  const map = useMap();
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [polygon, setPolygon] = useState<L.Polygon | null>(null);
+  const pointsRef = useRef<[number, number][]>([]);
+
+  useEffect(() => {
+    if (!isDrawing) return;
+
+    const handleClick = (e: L.LeafletMouseEvent) => {
+      pointsRef.current.push([e.latlng.lat, e.latlng.lng]);
+      
+      if (polygon) {
+        polygon.setLatLngs(pointsRef.current);
+      } else {
+        const newPolygon = L.polygon(pointsRef.current, {
+          color: '#2D5016',
+          fillColor: '#90EE90',
+          fillOpacity: 0.3,
+        }).addTo(map);
+        setPolygon(newPolygon);
+      }
+    };
+
+    const handleDblClick = (e: L.LeafletMouseEvent) => {
+      L.DomEvent.stopPropagation(e);
+      if (pointsRef.current.length >= 3) {
+        const areaHectares = calculatePolygonArea(pointsRef.current);
+        onParcelDefined(pointsRef.current, areaHectares);
+        setIsDrawing(false);
+      }
+    };
+
+    map.on('click', handleClick);
+    map.on('dblclick', handleDblClick);
+
+    return () => {
+      map.off('click', handleClick);
+      map.off('dblclick', handleDblClick);
+    };
+  }, [isDrawing, map, polygon, onParcelDefined]);
+
+  const startDrawing = () => {
+    if (polygon) {
+      map.removeLayer(polygon);
+      setPolygon(null);
+    }
+    pointsRef.current = [];
+    setIsDrawing(true);
+  };
+
+  return (
+    <div className="absolute top-4 left-4 z-[1000]">
+      <Button
+        onClick={startDrawing}
+        className="bg-primary hover:bg-primary/90 shadow-lg"
+        disabled={isDrawing}
+      >
+        <Square className="mr-2 h-4 w-4" />
+        {isDrawing ? 'Drawing... (Double-click to finish)' : 'Draw Parcel'}
+      </Button>
+    </div>
+  );
+}
+
+function LocationMarker({ onLocationSelect }: { onLocationSelect: (lat: number, lon: number) => void }) {
+  const [position, setPosition] = useState<L.LatLng | null>(null);
+  const map = useMapEvents({
+    click(e) {
+      setPosition(e.latlng);
+      onLocationSelect(e.latlng.lat, e.latlng.lng);
+      map.flyTo(e.latlng, map.getZoom());
+    },
+  });
+
+  return position ? <Marker position={position} /> : null;
+}
+
+export default function MapView({ onLocationSelect, onParcelDefined }: MapViewProps) {
+  const [lat, setLat] = useState('40.7128');
+  const [lon, setLon] = useState('-74.0060');
+  const [center, setCenter] = useState<[number, number]>([40.7128, -74.0060]);
+
+  const handleManualLocation = () => {
+    const latNum = parseFloat(lat);
+    const lonNum = parseFloat(lon);
+    if (!isNaN(latNum) && !isNaN(lonNum)) {
+      setCenter([latNum, lonNum]);
+      onLocationSelect(latNum, lonNum);
+    }
+  };
+
+  return (
+    <div className="relative h-full">
+      <Card className="absolute top-4 right-4 z-[1000] p-4 bg-card/95 backdrop-blur-sm shadow-medium">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-primary" />
+            <span className="text-sm font-semibold">Location</span>
+          </div>
+          <div className="flex gap-2">
+            <Input
+              type="number"
+              step="any"
+              placeholder="Latitude"
+              value={lat}
+              onChange={(e) => setLat(e.target.value)}
+              className="w-32"
+            />
+            <Input
+              type="number"
+              step="any"
+              placeholder="Longitude"
+              value={lon}
+              onChange={(e) => setLon(e.target.value)}
+              className="w-32"
+            />
+          </div>
+          <Button onClick={handleManualLocation} size="sm" className="w-full">
+            Set Location
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Or click on the map to select a location
+          </p>
+        </div>
+      </Card>
+
+      <MapContainer
+        center={center}
+        zoom={13}
+        style={{ height: '100%', width: '100%' }}
+        className="rounded-lg"
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <LocationMarker onLocationSelect={onLocationSelect} />
+        <DrawControl onParcelDefined={onParcelDefined} />
+      </MapContainer>
+    </div>
+  );
+}
