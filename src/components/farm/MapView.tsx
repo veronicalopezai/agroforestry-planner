@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { MapPin, Square } from 'lucide-react';
 import TreePlacementDrawer from './TreePlacementDrawer';
+import PlantingAreaLayer from './PlantingAreaLayer';
+import PlantingLegend from './PlantingLegend';
 import { TreeSpecies, PlantingArea } from '@/types/farm';
 
 // Fix for default marker icon
@@ -50,6 +52,8 @@ interface MapViewProps {
   parcelCoordinates?: [number, number][] | null;
   onTreeAreaCreated?: (area: PlantingArea) => void;
   disableAutoCenter?: boolean;
+  plantingAreas?: PlantingArea[];
+  treeSpecies?: TreeSpecies[];
 }
 
 function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [number, number][], areaHectares: number) => void }) {
@@ -194,7 +198,9 @@ export default function MapView({
   selectedTree,
   parcelCoordinates,
   onTreeAreaCreated,
-  disableAutoCenter = false
+  disableAutoCenter = false,
+  plantingAreas = [],
+  treeSpecies = [],
 }: MapViewProps) {
   const [lat, setLat] = useState('40.7128');
   const [lon, setLon] = useState('-74.0060');
@@ -279,7 +285,15 @@ export default function MapView({
             onAreaCreated={onTreeAreaCreated}
           />
         )}
+        <PlantingAreaLayer 
+          plantingAreas={plantingAreas}
+          treeSpecies={treeSpecies}
+        />
       </MapContainer>
+      <PlantingLegend 
+        plantingAreas={plantingAreas}
+        treeSpecies={treeSpecies}
+      />
     </div>
   );
 }

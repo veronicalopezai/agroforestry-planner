@@ -304,6 +304,8 @@ const Index = () => {
                     parcelCoordinates={parcel.coordinates}
                     onTreeAreaCreated={handleAddPlantingArea}
                     disableAutoCenter={true}
+                    plantingAreas={plantingAreas}
+                    treeSpecies={treeSpecies || []}
                   />
                 </div>
               </div>
