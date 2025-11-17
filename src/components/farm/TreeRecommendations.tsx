@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { TreeRecommendation } from '@/types/farm';
-import { Search, ArrowUpDown, Droplets, Clock, DollarSign, Leaf } from 'lucide-react';
+import { Search, ArrowUpDown, Droplets, Clock, DollarSign, Leaf, Calendar } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -12,16 +12,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { getHarvestSeason } from '@/utils/harvestSeasons';
 
 interface TreeRecommendationsProps {
   recommendations: TreeRecommendation[];
   onSelectTree: (tree: TreeRecommendation) => void;
   loading?: boolean;
+  latitude?: number;
 }
 
 type SortField = 'suitability' | 'price' | 'harvest' | 'water' | 'maintenance';
 
-export default function TreeRecommendations({ recommendations, onSelectTree, loading }: TreeRecommendationsProps) {
+export default function TreeRecommendations({ recommendations, onSelectTree, loading, latitude = 40 }: TreeRecommendationsProps) {
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<SortField>('suitability');
 
@@ -146,6 +148,13 @@ export default function TreeRecommendations({ recommendations, onSelectTree, loa
                           </div>
                         )}
                         <Badge variant="outline" className="capitalize">{tree.category}</Badge>
+                      </div>
+
+                      <div className="flex items-center gap-1 text-xs">
+                        <Calendar className="h-3 w-3 text-primary" />
+                        <span className="font-medium text-primary">
+                          Harvest: {getHarvestSeason(tree.common_name, latitude, tree.time_to_first_harvest_years)}
+                        </span>
                       </div>
                     </div>
 

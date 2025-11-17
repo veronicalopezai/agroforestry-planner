@@ -51,6 +51,8 @@ const Index = () => {
       slope: ['low', 'medium', 'high'][Math.floor(Math.random() * 3)] as 'low' | 'medium' | 'high',
       sunlight: 'full sun',
       growingSeasonDays: 180 + Math.floor(Math.random() * 100),
+      latitude: lat,
+      longitude: lon,
     };
     
     setEnvironmentData(mockEnvironment);
@@ -268,10 +270,11 @@ const Index = () => {
 
           <TabsContent value="trees" className="space-y-6">
             {recommendations.length > 0 ? (
-              <TreeRecommendations
-                recommendations={recommendations}
-                onSelectTree={handleSelectTree}
-              />
+            <TreeRecommendations 
+              recommendations={recommendations}
+              onSelectTree={handleSelectTree}
+              latitude={location?.lat}
+            />
             ) : (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">Click "Get Tree Recommendations" to see suitable species</p>
@@ -284,6 +287,7 @@ const Index = () => {
               <FarmDesigner
                 selectedTree={selectedTree}
                 parcelAreaHectares={parcel.areaHectares}
+                parcelCoordinates={parcel.coordinates}
                 plantingAreas={plantingAreas}
                 onAddPlantingArea={handleAddPlantingArea}
                 onRemovePlantingArea={handleRemovePlantingArea}

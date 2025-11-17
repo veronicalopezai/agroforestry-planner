@@ -2,11 +2,36 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Cloud, Droplets, Mountain, Sun, Sprout } from 'lucide-react';
 import { EnvironmentData } from '@/types/farm';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface EnvironmentPanelProps {
   data: EnvironmentData | null;
   loading?: boolean;
 }
+
+// Generate mock monthly data based on annual values
+const generateMonthlyRainfall = (annualRainfall: number) => {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // Simulate a pattern with higher rainfall in spring/fall
+  const pattern = [0.08, 0.09, 0.12, 0.13, 0.11, 0.07, 0.05, 0.05, 0.08, 0.10, 0.09, 0.08];
+  return months.map((month, i) => ({
+    month,
+    rainfall: Math.round(annualRainfall * pattern[i])
+  }));
+};
+
+const generateMonthlySunlight = (latitude: number) => {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // Northern hemisphere pattern
+  const baseHours = latitude > 0 
+    ? [8, 9, 11, 13, 14, 15, 14, 13, 11, 10, 8, 7]
+    : [14, 13, 11, 10, 8, 7, 8, 9, 11, 13, 14, 15];
+  
+  return months.map((month, i) => ({
+    month,
+    hours: baseHours[i]
+  }));
+};
 
 export default function EnvironmentPanel({ data, loading }: EnvironmentPanelProps) {
   if (loading) {
@@ -36,8 +61,12 @@ export default function EnvironmentPanel({ data, loading }: EnvironmentPanelProp
     );
   }
 
+  const monthlyRainfall = generateMonthlyRainfall(data.annualRainfallMm);
+  const monthlySunlight = generateMonthlySunlight(data.latitude || 40);
+
   return (
-    <Card>
+    <div className="space-y-6">
+      <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Sprout className="h-5 w-5 text-primary" />
@@ -123,7 +152,98 @@ export default function EnvironmentPanel({ data, loading }: EnvironmentPanelProp
             </div>
           </div>
         </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+
+      {/* Monthly Rainfall Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Droplets className="h-4 w-4 text-sky-blue" />
+            Average Monthly Rainfall
+          </CardTitle>
+          <CardDescription>
+            Distribution throughout the year (total: {data.annualRainfallMm}mm/year)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={monthlyRainfall}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+              <XAxis 
+                dataKey="month" 
+                className="text-xs"
+                tick={{ fill: 'hsl(var(--muted-foreground))' }}
+              />
+              <YAxis 
+                className="text-xs"
+                tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                label={{ value: 'mm', angle: -90, position: 'insideLeft', fill: 'hsl(var(--muted-foreground))' }}
+              />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: 'hsl(var(--card))',
+                  border: '1px solid hsl(var(--border))',
+                  borderRadius: '6px'
+                }}
+                labelStyle={{ color: 'hsl(var(--foreground))' }}
+              />
+              <Bar dataKey="rainfall" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+          <p className="text-xs text-muted-foreground mt-2 text-center">
+            *Estimated distribution based on typical seasonal patterns
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Monthly Sunlight Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Sun className="h-4 w-4 text-amber-500" />
+            Average Daily Sunlight Hours
+          </CardTitle>
+          <CardDescription>
+            Daylight hours throughout the year at latitude {data.latitude?.toFixed(1) || 'N/A'}°
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={monthlySunlight}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+              <XAxis 
+                dataKey="month"
+                className="text-xs"
+                tick={{ fill: 'hsl(var(--muted-foreground))' }}
+              />
+              <YAxis 
+                className="text-xs"
+                tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                label={{ value: 'hours', angle: -90, position: 'insideLeft', fill: 'hsl(var(--muted-foreground))' }}
+              />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: 'hsl(var(--card))',
+                  border: '1px solid hsl(var(--border))',
+                  borderRadius: '6px'
+                }}
+                labelStyle={{ color: 'hsl(var(--foreground))' }}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="hours" 
+                stroke="hsl(var(--primary))" 
+                strokeWidth={2}
+                dot={{ fill: 'hsl(var(--primary))' }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+          <p className="text-xs text-muted-foreground mt-2 text-center">
+            *Based on latitude and typical seasonal variation
+          </p>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

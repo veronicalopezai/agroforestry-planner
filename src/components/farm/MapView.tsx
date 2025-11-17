@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { MapPin, Square } from 'lucide-react';
+import TreePlacementDrawer from './TreePlacementDrawer';
+import { TreeSpecies, PlantingArea } from '@/types/farm';
 
 // Fix for default marker icon
 import icon from 'leaflet/dist/images/marker-icon.png';
@@ -44,6 +46,9 @@ function calculatePolygonArea(latlngs: [number, number][]): number {
 interface MapViewProps {
   onLocationSelect: (lat: number, lon: number) => void;
   onParcelDefined: (coordinates: [number, number][], areaHectares: number) => void;
+  selectedTree?: TreeSpecies | null;
+  parcelCoordinates?: [number, number][] | null;
+  onTreeAreaCreated?: (area: PlantingArea) => void;
 }
 
 function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [number, number][], areaHectares: number) => void }) {
@@ -70,12 +75,32 @@ function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [numb
       }
     };
 
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        if (pointsRef.current.length >= 3) {
+          const areaHectares = calculatePolygonArea(pointsRef.current);
+          onParcelDefined(pointsRef.current, areaHectares);
+          setIsDrawing(false);
+        }
+      } else if (e.key === 'Escape') {
+        if (polygon) {
+          map.removeLayer(polygon);
+          setPolygon(null);
+        }
+        pointsRef.current = [];
+        setIsDrawing(false);
+      }
+    };
+
     map.on('click', handleClick);
+    document.addEventListener('keydown', handleKeyPress);
 
     return () => {
       map.off('click', handleClick);
+      document.removeEventListener('keydown', handleKeyPress);
     };
-  }, [isDrawing, map, polygon]);
+  }, [isDrawing, map, polygon, onParcelDefined]);
 
   const startDrawing = () => {
     if (polygon) {
@@ -86,56 +111,29 @@ function DrawControl({ onParcelDefined }: { onParcelDefined: (coordinates: [numb
     setIsDrawing(true);
   };
 
-  const saveParcel = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (pointsRef.current.length >= 3) {
-      const areaHectares = calculatePolygonArea(pointsRef.current);
-      onParcelDefined(pointsRef.current, areaHectares);
-      setIsDrawing(false);
-    }
-  };
-
-  const cancelDrawing = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (polygon) {
-      map.removeLayer(polygon);
-      setPolygon(null);
-    }
-    pointsRef.current = [];
-    setIsDrawing(false);
-  };
-
   return (
-    <div className="absolute top-4 left-4 z-[1000] flex flex-col gap-2" onClick={(e) => e.stopPropagation()}>
+    <div className="absolute top-4 left-4 z-[1000] flex flex-col gap-2">
       {!isDrawing ? (
         <Button
-          onClick={(e) => {
-            e.stopPropagation();
-            startDrawing();
-          }}
+          onClick={startDrawing}
           className="bg-primary hover:bg-primary/90 shadow-lg"
         >
           <Square className="mr-2 h-4 w-4" />
           Draw Parcel
         </Button>
       ) : (
-        <>
-          <Button
-            onClick={saveParcel}
-            className="bg-primary hover:bg-primary/90 shadow-lg"
-            disabled={pointsRef.current.length < 3}
-          >
-            <Square className="mr-2 h-4 w-4" />
-            Save Parcel ({pointsRef.current.length} points)
-          </Button>
-          <Button
-            onClick={cancelDrawing}
-            variant="secondary"
-            className="shadow-lg"
-          >
-            Cancel
-          </Button>
-        </>
+        <div className="bg-card/95 backdrop-blur-sm p-3 rounded-lg shadow-lg space-y-2">
+          <div className="text-sm font-medium">Drawing Mode</div>
+          <div className="text-xs text-muted-foreground">
+            Click to add points
+          </div>
+          <div className="text-xs font-semibold text-primary">
+            Press 'S' to save ({pointsRef.current.length} points)
+          </div>
+          <div className="text-xs text-muted-foreground">
+            Press 'ESC' to cancel
+          </div>
+        </div>
       )}
     </div>
   );
@@ -162,7 +160,13 @@ function LocationMarker({ onLocationSelect }: { onLocationSelect: (lat: number, 
   return position ? <Marker position={position} /> : null;
 }
 
-export default function MapView({ onLocationSelect, onParcelDefined }: MapViewProps) {
+export default function MapView({ 
+  onLocationSelect, 
+  onParcelDefined, 
+  selectedTree,
+  parcelCoordinates,
+  onTreeAreaCreated 
+}: MapViewProps) {
   const [lat, setLat] = useState('40.7128');
   const [lon, setLon] = useState('-74.0060');
   const [center, setCenter] = useState<[number, number]>([40.7128, -74.0060]);
@@ -224,6 +228,13 @@ export default function MapView({ onLocationSelect, onParcelDefined }: MapViewPr
         <MapUpdater center={center} />
         <LocationMarker onLocationSelect={onLocationSelect} />
         <DrawControl onParcelDefined={onParcelDefined} />
+        {onTreeAreaCreated && (
+          <TreePlacementDrawer 
+            parcelPolygon={parcelCoordinates || null}
+            selectedTree={selectedTree || null}
+            onAreaCreated={onTreeAreaCreated}
+          />
+        )}
       </MapContainer>
     </div>
   );
