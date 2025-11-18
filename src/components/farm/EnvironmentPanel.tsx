@@ -74,9 +74,18 @@ export default function EnvironmentPanel({ data, loading }: EnvironmentPanelProp
     );
   }
 
-  const monthlyRainfall = generateMonthlyRainfall(data.annualRainfallMm);
-  const monthlySunlight = generateMonthlySunlight(data.latitude || 40);
-  const monthlyTemperature = generateMonthlyTemperature(data.averageTemperature, data.latitude || 40);
+  // Use real data if available, otherwise generate mock data
+  const monthlyRainfall = data.monthlyData 
+    ? data.monthlyData.months.map((month, i) => ({ month, rainfall: data.monthlyData!.rainfall[i] }))
+    : generateMonthlyRainfall(data.annualRainfallMm);
+  
+  const monthlySunlight = data.monthlyData
+    ? data.monthlyData.months.map((month, i) => ({ month, hours: data.monthlyData!.sunshineHours[i] }))
+    : generateMonthlySunlight(data.latitude || 40);
+  
+  const monthlyTemperature = data.monthlyData
+    ? data.monthlyData.months.map((month, i) => ({ month, temp: data.monthlyData!.temperature[i] }))
+    : generateMonthlyTemperature(data.averageTemperature, data.latitude || 40);
 
   return (
     <div className="space-y-6">

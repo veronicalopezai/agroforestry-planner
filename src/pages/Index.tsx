@@ -37,26 +37,34 @@ const Index = () => {
     },
   });
 
-  const handleLocationSelect = (lat: number, lon: number) => {
+  const handleLocationSelect = async (lat: number, lon: number) => {
     setLocation({ lat, lon });
     
-    // Generate mock environment data based on location
-    // In production, this would call real Earth observation APIs
-    const mockEnvironment: EnvironmentData = {
-      averageTemperature: 15 + (Math.random() * 10),
-      annualRainfallMm: 600 + Math.floor(Math.random() * 600),
-      soilType: ['Loamy', 'Clay', 'Sandy loam', 'Well-drained loam'][Math.floor(Math.random() * 4)],
-      soilPh: 6.0 + (Math.random() * 2),
-      elevation: Math.floor(Math.random() * 500),
-      slope: ['low', 'medium', 'high'][Math.floor(Math.random() * 3)] as 'low' | 'medium' | 'high',
-      sunlight: 'full sun',
-      growingSeasonDays: 180 + Math.floor(Math.random() * 100),
-      latitude: lat,
-      longitude: lon,
-    };
-    
-    setEnvironmentData(mockEnvironment);
-    toast.success('Location selected and environment data loaded');
+    try {
+      toast.loading('Fetching real-world weather data...');
+      const { fetchWeatherData } = await import('@/utils/weatherApi');
+      const weatherData = await fetchWeatherData(lat, lon);
+      setEnvironmentData(weatherData);
+      toast.success('Location selected and real weather data loaded');
+    } catch (error) {
+      console.error('Error fetching weather data:', error);
+      toast.error('Failed to fetch weather data. Using estimated values.');
+      
+      // Fallback to mock data
+      const mockEnvironment: EnvironmentData = {
+        averageTemperature: 15 + (Math.random() * 10),
+        annualRainfallMm: 600 + Math.floor(Math.random() * 600),
+        soilType: ['Loamy', 'Clay', 'Sandy loam', 'Well-drained loam'][Math.floor(Math.random() * 4)],
+        soilPh: 6.0 + (Math.random() * 2),
+        elevation: Math.floor(Math.random() * 500),
+        slope: ['low', 'medium', 'high'][Math.floor(Math.random() * 3)] as 'low' | 'medium' | 'high',
+        sunlight: 'full sun',
+        growingSeasonDays: 180 + Math.floor(Math.random() * 100),
+        latitude: lat,
+        longitude: lon,
+      };
+      setEnvironmentData(mockEnvironment);
+    }
   };
 
   const handleParcelDefined = (coordinates: [number, number][], areaHectares: number) => {
