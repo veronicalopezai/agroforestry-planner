@@ -58,6 +58,12 @@ export interface EnvironmentData {
   growingSeasonDays: number;
   latitude?: number;
   longitude?: number;
+  monthlyData?: {
+    months: string[];
+    temperature: number[];
+    rainfall: number[];
+    sunshineHours: number[];
+  };
 }
 
 export interface PlantingArea {
