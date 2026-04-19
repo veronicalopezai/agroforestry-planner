@@ -64,7 +64,7 @@ export default function FarmDesigner({
       return;
     }
 
-    const treesPerHectare = Math.floor(densityNum * 10000);
+    const treesPerHectare = Math.floor(densityNum);
     const numberOfTrees = Math.floor(areaSizeNum * treesPerHectare);
 
     const newArea: PlantingArea = {
@@ -156,18 +156,18 @@ export default function FarmDesigner({
                 </div>
 
                 <div>
-                  <Label htmlFor="density">Planting Density (trees per m²)</Label>
+                  <Label htmlFor="density">Planting Density (trees/hectare)</Label>
                   <Input
                     id="density"
                     type="number"
-                    step="0.01"
-                    min="0"
+                    step="1"
+                    min="1"
                     value={density}
                     onChange={(e) => setDensity(e.target.value)}
-                    placeholder="e.g., 0.1"
+                    placeholder="e.g., 100"
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    Typical: 0.05-0.15 for fruit trees
+                    Typical: 50–200 for fruit trees, 400+ for shrubs
                   </p>
                 </div>
 
@@ -175,7 +175,7 @@ export default function FarmDesigner({
                   <div className="p-3 bg-primary/10 rounded text-sm">
                     <span className="text-muted-foreground">This will plant approximately </span>
                     <span className="font-semibold">
-                      {Math.floor(parseFloat(areaSize) * parseFloat(density) * 10000)} trees
+                      {Math.floor(parseFloat(areaSize) * parseFloat(density))} trees
                     </span>
                   </div>
                 )}

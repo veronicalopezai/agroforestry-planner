@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { TreeRecommendation, TreeSpecies } from '@/types/farm';
 import { PermacultureLayer, GuildMember } from '@/types/guild';
 import {
@@ -8,12 +8,14 @@ import {
   getGuildTemplates,
 } from '@/services/guildData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import CustomGuildBuilder from './CustomGuildBuilder';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface GuildBuilderProps {
   recommendations: TreeRecommendation[];
   treeSpecies: TreeSpecies[];
+  selectedSpecies?: TreeRecommendation | null;
 }
 
 const LAYER_META: Record<
@@ -153,9 +155,16 @@ function CompatibilityMatrix({ species }: { species: TreeSpecies[] }) {
   );
 }
 
-export default function GuildBuilder({ recommendations }: GuildBuilderProps) {
+export default function GuildBuilder({ recommendations, selectedSpecies }: GuildBuilderProps) {
   const [activeTemplate, setActiveTemplate] = useState<string | null>(null);
+  const selectedCardRef = useRef<HTMLDivElement | null>(null);
   const templates = getGuildTemplates();
+
+  useEffect(() => {
+    if (selectedSpecies && selectedCardRef.current) {
+      selectedCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [selectedSpecies]);
 
   // Use top 20 recommendations for guild analysis
   const topSpecies = recommendations.slice(0, 20).map(r => r as TreeSpecies);
@@ -211,12 +220,17 @@ export default function GuildBuilder({ recommendations }: GuildBuilderProps) {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="details">
-        <TabsList className="grid grid-cols-3 max-w-md">
+      <Tabs defaultValue="custom">
+        <TabsList className="grid grid-cols-4 max-w-2xl">
+          <TabsTrigger value="custom">Build Guild</TabsTrigger>
           <TabsTrigger value="details">Species Details</TabsTrigger>
           <TabsTrigger value="compatibility">Compatibility</TabsTrigger>
           <TabsTrigger value="templates">Guild Templates</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="custom">
+          <CustomGuildBuilder recommendations={recommendations} treeSpecies={topSpecies} />
+        </TabsContent>
 
         {/* Per-species guild detail cards */}
         <TabsContent value="details">
@@ -226,13 +240,21 @@ export default function GuildBuilder({ recommendations }: GuildBuilderProps) {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {topSpecies.map(s => (
-                  <MemberCard
-                    key={s.id}
-                    speciesName={s.common_name}
-                    member={getGuildMember(s.common_name)}
-                  />
-                ))}
+                {topSpecies.map(s => {
+                  const isSelected = selectedSpecies?.id === s.id;
+                  return (
+                    <div
+                      key={s.id}
+                      ref={isSelected ? selectedCardRef : null}
+                      className={isSelected ? 'ring-2 ring-primary rounded-lg' : ''}
+                    >
+                      <MemberCard
+                        speciesName={s.common_name}
+                        member={getGuildMember(s.common_name)}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>

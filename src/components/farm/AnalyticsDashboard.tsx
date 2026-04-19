@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FarmAnalytics, PlantingArea, TreeSpecies } from '@/types/farm';
-import { DollarSign, Droplets, Clock, TrendingUp, Printer } from 'lucide-react';
+import { FarmAnalytics, PlantingArea, TreeSpecies, SolarArea } from '@/types/farm';
+import { DollarSign, Droplets, Clock, TrendingUp, Printer, Sun } from 'lucide-react';
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis,
   CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -10,9 +10,26 @@ import { Badge } from '@/components/ui/badge';
 import AnalyticsExplanation from './AnalyticsExplanation';
 import CarbonCalculator from './CarbonCalculator';
 
+// Solar constants
+const PANEL_EFFICIENCY_W_PER_M2 = 180; // W/m² (typical bifacial panel)
+const PEAK_SUN_HOURS_PER_DAY = 4.5;    // average for mid-latitudes
+const COST_PER_KWP_EUR = 1200;         // installation cost €/kWp
+const RESALE_PRICE_EUR_PER_KWH = 0.10; // feed-in tariff €/kWh
+
+function calcSolar(areas: SolarArea[]) {
+  const totalM2 = areas.reduce((s, a) => s + a.areaM2, 0);
+  const peakKw = (totalM2 * PANEL_EFFICIENCY_W_PER_M2) / 1000;
+  const annualKwh = peakKw * PEAK_SUN_HOURS_PER_DAY * 365;
+  const installCost = peakKw * COST_PER_KWP_EUR;
+  const annualRevenue = annualKwh * RESALE_PRICE_EUR_PER_KWH;
+  const paybackYears = installCost > 0 ? installCost / annualRevenue : null;
+  return { totalM2, peakKw, annualKwh, installCost, annualRevenue, paybackYears };
+}
+
 interface AnalyticsDashboardProps {
   analytics: FarmAnalytics | null;
   plantingAreas: PlantingArea[];
+  solarAreas?: SolarArea[];
   treeSpecies: TreeSpecies[];
   onExportPdf: () => void;
 }
@@ -20,6 +37,7 @@ interface AnalyticsDashboardProps {
 export default function AnalyticsDashboard({
   analytics,
   plantingAreas,
+  solarAreas = [],
   treeSpecies,
   onExportPdf,
 }: AnalyticsDashboardProps) {
@@ -183,15 +201,19 @@ export default function AnalyticsDashboard({
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={analytics.speciesMetrics}>
+            <BarChart data={analytics.speciesMetrics.map(m => ({
+              name: m.treeSpecies.common_name,
+              waterL: m.totalWaterConsumption,
+              revenueUSD: m.yearlyRevenueAfterMaturity,
+            }))}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="treeSpecies.common_name" />
-              <YAxis yAxisId="left"  label={{ value: 'Water (kL)', angle: -90, position: 'insideLeft' }} />
+              <XAxis dataKey="name" />
+              <YAxis yAxisId="left"  label={{ value: 'Water (L)', angle: -90, position: 'insideLeft' }} />
               <YAxis yAxisId="right" orientation="right" label={{ value: 'Revenue ($)', angle: 90, position: 'insideRight' }} />
               <Tooltip />
               <Legend />
-              <Bar yAxisId="left"  dataKey="totalWaterConsumption"    fill="hsl(var(--sky-blue))" name="Water (L)" />
-              <Bar yAxisId="right" dataKey="yearlyRevenueAfterMaturity" fill="hsl(var(--primary))"  name="Revenue ($)" />
+              <Bar yAxisId="left"  dataKey="waterL"      fill="#7dd3fc" name="Water (L)" />
+              <Bar yAxisId="right" dataKey="revenueUSD"  fill="hsl(var(--primary))" name="Revenue ($)" />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>
@@ -209,6 +231,50 @@ export default function AnalyticsDashboard({
           <CarbonCalculator plantingAreas={plantingAreas} treeSpecies={treeSpecies} />
         </CardContent>
       </Card>
+
+      {/* Solar panel analytics */}
+      {solarAreas.length > 0 && (() => {
+        const s = calcSolar(solarAreas);
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sun className="h-5 w-5 text-yellow-500" />
+                Solar Panel Analytics
+              </CardTitle>
+              <CardDescription>
+                {solarAreas.length} area{solarAreas.length > 1 ? 's' : ''} · {Math.round(s.totalM2)} m² total
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-lg border p-3 space-y-1">
+                  <p className="text-xs text-muted-foreground">Peak capacity</p>
+                  <p className="text-2xl font-bold">{s.peakKw.toFixed(1)} kWp</p>
+                </div>
+                <div className="rounded-lg border p-3 space-y-1">
+                  <p className="text-xs text-muted-foreground">Annual production</p>
+                  <p className="text-2xl font-bold">{Math.round(s.annualKwh).toLocaleString()} kWh</p>
+                </div>
+                <div className="rounded-lg border p-3 space-y-1">
+                  <p className="text-xs text-muted-foreground">Installation cost</p>
+                  <p className="text-2xl font-bold">€{Math.round(s.installCost).toLocaleString()}</p>
+                </div>
+                <div className="rounded-lg border p-3 space-y-1">
+                  <p className="text-xs text-muted-foreground">Annual revenue (feed-in)</p>
+                  <p className="text-2xl font-bold">€{Math.round(s.annualRevenue).toLocaleString()}</p>
+                  {s.paybackYears && (
+                    <p className="text-xs text-muted-foreground">Payback: ~{s.paybackYears.toFixed(0)} years</p>
+                  )}
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-3">
+                Estimates: 180 W/m², 4.5 peak sun hours/day, €{COST_PER_KWP_EUR}/kWp install, €{RESALE_PRICE_EUR_PER_KWH}/kWh feed-in tariff.
+              </p>
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       <AnalyticsExplanation />
     </div>

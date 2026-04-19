@@ -5,6 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { TreeRecommendation } from '@/types/farm';
 import { Search, ArrowUpDown, Droplets, Clock, DollarSign, Leaf, Calendar, ChevronDown, ChevronUp } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { isNativeMediterranean } from '@/utils/nativeSpecies';
 import {
   Select,
   SelectContent,
@@ -35,12 +38,15 @@ export default function TreeRecommendations({
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<SortField>('suitability');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [nativeOnly, setNativeOnly] = useState(false);
 
   const filteredAndSorted = useMemo(() => {
-    const filtered = recommendations.filter(tree =>
-      tree.common_name.toLowerCase().includes(search.toLowerCase()) ||
-      tree.scientific_name.toLowerCase().includes(search.toLowerCase()),
-    );
+    const filtered = recommendations.filter(tree => {
+      const matchesSearch = tree.common_name.toLowerCase().includes(search.toLowerCase()) ||
+        tree.scientific_name.toLowerCase().includes(search.toLowerCase());
+      const matchesNative = !nativeOnly || isNativeMediterranean(tree.common_name);
+      return matchesSearch && matchesNative;
+    });
 
     return filtered.sort((a, b) => {
       switch (sortBy) {
@@ -84,6 +90,14 @@ export default function TreeRecommendations({
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
+          {/* Filters */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Switch id="native-only" checked={nativeOnly} onCheckedChange={setNativeOnly} />
+              <Label htmlFor="native-only" className="text-sm cursor-pointer">Native / Mediterranean species only</Label>
+            </div>
+          </div>
+
           {/* Search and sort */}
           <div className="flex gap-2">
             <div className="relative flex-1">

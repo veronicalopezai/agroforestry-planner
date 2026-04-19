@@ -342,6 +342,147 @@ const GUILD_MEMBERS: Record<string, GuildMember> = {
     incompatible: [],
     notes: 'Protects nearby plants from aphids. Do not plant near walnut.',
   },
+  rosemary: {
+    commonName: 'Rosemary',
+    layer: 'shrub',
+    functions: ['pest-repellent', 'pollinator-attractor'],
+    treeCompanions: ['Olive', 'Almond', 'Fig', 'Lavender'],
+    understoryCompanions: ['Thyme', 'Sage', 'Yarrow'],
+    incompatible: [],
+    notes: 'Mediterranean native. Repels cabbage moths and carrot fly.',
+  },
+  lavender: {
+    commonName: 'Lavender',
+    layer: 'shrub',
+    functions: ['pollinator-attractor', 'pest-repellent'],
+    treeCompanions: ['Olive', 'Rosemary', 'Almond'],
+    understoryCompanions: ['Thyme', 'Sage'],
+    incompatible: [],
+    notes: 'Powerful pollinator magnet. Deters slugs and moths.',
+  },
+  gooseberry: {
+    commonName: 'Gooseberry',
+    layer: 'shrub',
+    functions: ['food-producer', 'pollinator-attractor'],
+    treeCompanions: ['Apple', 'Pear', 'Cherry'],
+    understoryCompanions: ['Comfrey', 'Clover', 'Tansy'],
+    incompatible: [],
+    notes: 'Thrives in dappled shade under fruit trees.',
+  },
+  currant: {
+    commonName: 'Currant',
+    layer: 'shrub',
+    functions: ['food-producer', 'pollinator-attractor'],
+    treeCompanions: ['Apple', 'Pear', 'Plum'],
+    understoryCompanions: ['Comfrey', 'Clover'],
+    incompatible: [],
+    notes: 'Black, red, and white currants — all work well under canopy trees.',
+  },
+
+  // ── GROUND COVER (<1 m) ─────────────────────────────────────────────────
+  comfrey: {
+    commonName: 'Comfrey',
+    layer: 'ground-cover',
+    functions: ['dynamic-accumulator', 'mulch-provider', 'pollinator-attractor', 'soil-builder'],
+    treeCompanions: ['Apple', 'Pear', 'Cherry', 'Plum', 'Oak', 'Chestnut'],
+    understoryCompanions: ['Yarrow', 'Clover', 'Borage'],
+    incompatible: [],
+    notes: 'The ultimate dynamic accumulator. Chop-and-drop for mineral-rich mulch.',
+  },
+  yarrow: {
+    commonName: 'Yarrow',
+    layer: 'ground-cover',
+    functions: ['dynamic-accumulator', 'pollinator-attractor', 'pest-repellent'],
+    treeCompanions: ['Apple', 'Pear', 'Cherry', 'Walnut', 'Chestnut'],
+    understoryCompanions: ['Comfrey', 'Clover', 'Borage'],
+    incompatible: [],
+    notes: 'Activates compost, repels aphids, feeds beneficial insects.',
+  },
+  clover: {
+    commonName: 'Clover',
+    layer: 'ground-cover',
+    functions: ['nitrogen-fixer', 'pollinator-attractor', 'soil-builder'],
+    treeCompanions: ['Apple', 'Pear', 'Cherry', 'Alder', 'Oak'],
+    understoryCompanions: ['Yarrow', 'Comfrey'],
+    incompatible: [],
+    notes: 'White or red clover fixes nitrogen and feeds bees. Classic living mulch.',
+  },
+  borage: {
+    commonName: 'Borage',
+    layer: 'ground-cover',
+    functions: ['pollinator-attractor', 'dynamic-accumulator', 'pest-repellent'],
+    treeCompanions: ['Apple', 'Strawberry', 'Cherry'],
+    understoryCompanions: ['Comfrey', 'Yarrow', 'Clover'],
+    incompatible: [],
+    notes: 'Edible flowers. Repels tomato hornworm. Self-seeds freely.',
+  },
+  tansy: {
+    commonName: 'Tansy',
+    layer: 'ground-cover',
+    functions: ['pest-repellent', 'dynamic-accumulator'],
+    treeCompanions: ['Apple', 'Pear', 'Cherry', 'Plum'],
+    understoryCompanions: ['Comfrey', 'Yarrow'],
+    incompatible: [],
+    notes: 'Repels ants, flies and moths. Toxic if consumed in large quantity — ornamental use.',
+  },
+  mint: {
+    commonName: 'Mint',
+    layer: 'ground-cover',
+    functions: ['pest-repellent', 'pollinator-attractor'],
+    treeCompanions: ['Apple', 'Pear', 'Cabbage'],
+    understoryCompanions: ['Borage', 'Yarrow'],
+    incompatible: [],
+    notes: 'Spreading — keep in containers or use as a barrier. Deters aphids and ants.',
+  },
+
+  // ── ROOT LAYER ──────────────────────────────────────────────────────────
+  'jerusalem artichoke': {
+    commonName: 'Jerusalem Artichoke',
+    layer: 'root',
+    functions: ['food-producer', 'dynamic-accumulator', 'soil-builder'],
+    treeCompanions: ['Alder', 'Chestnut', 'Walnut'],
+    understoryCompanions: ['Comfrey', 'Clover'],
+    incompatible: [],
+    notes: 'Deep tubers break up hardpan. Tolerates shade. Highly productive.',
+  },
+  horseradish: {
+    commonName: 'Horseradish',
+    layer: 'root',
+    functions: ['pest-repellent', 'dynamic-accumulator'],
+    treeCompanions: ['Apple', 'Pear', 'Cherry'],
+    understoryCompanions: ['Comfrey', 'Yarrow'],
+    incompatible: [],
+    notes: 'Plant at drip line of fruit trees. Repels brown rot fungus.',
+  },
+  chicory: {
+    commonName: 'Chicory',
+    layer: 'root',
+    functions: ['dynamic-accumulator', 'pollinator-attractor'],
+    treeCompanions: ['Apple', 'Cherry', 'Oak'],
+    understoryCompanions: ['Yarrow', 'Comfrey'],
+    incompatible: [],
+    notes: 'Deep taproot mines minerals and improves soil structure.',
+  },
+
+  // ── FUNGI / MULCH ───────────────────────────────────────────────────────
+  'wine cap mushroom': {
+    commonName: 'Wine Cap Mushroom',
+    layer: 'fungi-mulch',
+    functions: ['soil-builder', 'food-producer'],
+    treeCompanions: ['Oak', 'Chestnut', 'Alder', 'Apple'],
+    understoryCompanions: ['Comfrey', 'Wood chip beds'],
+    incompatible: [],
+    notes: 'Grows in wood chip mulch. Edible, improves soil mycorrhizal network.',
+  },
+  'oyster mushroom': {
+    commonName: 'Oyster Mushroom',
+    layer: 'fungi-mulch',
+    functions: ['soil-builder', 'food-producer'],
+    treeCompanions: ['Alder', 'Oak', 'Poplar'],
+    understoryCompanions: ['Straw mulch'],
+    incompatible: [],
+    notes: 'Grows on straw or hardwood logs. Fast fruiting, high protein.',
+  },
 
   // ── CLIMBERS ───────────────────────────────────────────────────────────
   grape: {
@@ -372,6 +513,11 @@ const GUILD_MEMBERS: Record<string, GuildMember> = {
     notes: 'Fast-growing tropical climber. Attracts specialist pollinators.',
   },
 };
+
+/** All non-tree companion species grouped by layer — for UI suggestions */
+export function getSpeciesByLayer(layer: PermacultureLayer): GuildMember[] {
+  return Object.values(GUILD_MEMBERS).filter(m => m.layer === layer);
+}
 
 // Normalise a species name for lookup (lowercase, trim)
 function normalise(name: string): string {

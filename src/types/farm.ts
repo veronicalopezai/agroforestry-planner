@@ -80,6 +80,13 @@ export interface TreeRecommendation extends TreeSpecies {
   explanation: string;
 }
 
+export interface SolarArea {
+  id: string;
+  coordinates: [number, number][];
+  areaHectares: number;
+  areaM2: number;
+}
+
 export interface FarmAnalytics {
   totalInitialInvestment: number;
   projectedRevenueByYear: { year: number; revenue: number }[];
