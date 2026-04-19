@@ -4,6 +4,7 @@ import { AnimalType } from './AnimalControls';
 import AnimalSelector from './AnimalSelector';
 import TimeSlider from './TimeSlider';
 import FarmScene from './FarmScene';
+import SceneErrorBoundary from './SceneErrorBoundary';
 
 interface FarmVisualizerProps {
   parcelCoordinates: [number, number][];
@@ -31,18 +32,20 @@ export default function FarmVisualizer({
   return (
     <div className="relative w-full h-[700px] rounded-xl overflow-hidden border shadow-lg">
       {/* 3D scene */}
-      <div
-        className="w-full h-full"
-        onPointerDown={() => setLocked(true)}
-      >
-        <FarmScene
-          parcelCoordinates={parcelCoordinates}
-          plantingAreas={plantingAreas}
-          treeSpecies={treeSpecies}
-          year={year}
-          animal={animal}
-        />
-      </div>
+      <SceneErrorBoundary>
+        <div
+          className="w-full h-full"
+          onPointerDown={() => setLocked(true)}
+        >
+          <FarmScene
+            parcelCoordinates={parcelCoordinates}
+            plantingAreas={plantingAreas}
+            treeSpecies={treeSpecies}
+            year={year}
+            animal={animal}
+          />
+        </div>
+      </SceneErrorBoundary>
 
       {/* Animal picker */}
       <AnimalSelector animal={animal} onChange={setAnimal} />

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Sky, Stars } from '@react-three/drei';
+import { Sky } from '@react-three/drei';
 import { PlantingArea, TreeSpecies } from '@/types/farm';
 import { geoToLocal, getCentroid } from '@/utils/geoToLocal';
 import TerrainMesh from './TerrainMesh';
@@ -25,8 +25,7 @@ export default function FarmScene({
   const centroid = useMemo(() => getCentroid(parcelCoordinates), [parcelCoordinates]);
   const localParcel = useMemo(() => geoToLocal(parcelCoordinates, centroid), [parcelCoordinates, centroid]);
 
-  // Spawn in the middle of the parcel
-  const spawnPosition: [number, number, number] = useMemo(() => {
+  const spawnPosition = useMemo((): [number, number, number] => {
     const cx = localParcel.reduce((s, p) => s + p.x, 0) / localParcel.length;
     const cz = localParcel.reduce((s, p) => s + p.z, 0) / localParcel.length;
     return [cx, 0, cz];
@@ -35,26 +34,26 @@ export default function FarmScene({
   return (
     <Canvas
       shadows
-      camera={{ fov: 75, near: 0.1, far: 1000 }}
-      style={{ background: '#87ceeb' }}
+      camera={{ fov: 70, near: 0.05, far: 2000, position: [spawnPosition[0], 1.65, spawnPosition[2]] }}
+      style={{ width: '100%', height: '100%' }}
     >
+      {/* Scene background */}
+      <color attach="background" args={['#87ceeb']} />
+
+      {/* Fog for depth */}
+      <fog attach="fog" args={['#b0d8f0', 30, 300]} />
+
       {/* Lighting */}
-      <ambientLight intensity={0.6} />
-      <directionalLight
-        position={[50, 80, 30]}
-        intensity={1.2}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-      />
+      <ambientLight intensity={0.7} />
+      <directionalLight position={[50, 80, 30]} intensity={1.1} castShadow shadow-mapSize={[1024, 1024]} />
 
       {/* Sky */}
       <Sky sunPosition={[100, 80, 30]} turbidity={4} rayleigh={0.5} />
-      <Stars radius={200} depth={50} count={1000} factor={2} fade />
 
       {/* Ground + parcel outline */}
       <TerrainMesh localParcel={localParcel} />
 
-      {/* Trees for each planting area */}
+      {/* Trees */}
       {plantingAreas.map(area => {
         const species = treeSpecies.find(t => t.id === area.treeSpeciesId);
         if (!species) return null;
@@ -69,7 +68,7 @@ export default function FarmScene({
         );
       })}
 
-      {/* First-person animal controls */}
+      {/* First-person controls */}
       <AnimalControls animal={animal} spawnPosition={spawnPosition} />
     </Canvas>
   );
