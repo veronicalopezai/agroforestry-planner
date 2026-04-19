@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import SuccessionTimeline from '@/components/farm/SuccessionTimeline';
 import SectorOverlay from '@/components/farm/SectorOverlay';
 import SavedDesigns from '@/components/farm/SavedDesigns';
 import FarmPlanPrint from '@/components/farm/FarmPlanPrint';
+const FarmVisualizer = lazy(() => import('@/components/visualizer/FarmVisualizer'));
 import { TreeSpecies, EnvironmentData, TreeRecommendation, PlantingArea, FarmAnalytics, SolarArea } from '@/types/farm';
 import { SectorAnalysis } from '@/types/sector';
 import { FarmDesignSnapshot } from '@/hooks/useSavedDesigns';
@@ -272,7 +273,7 @@ const Index = () => {
 
       <div className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-7 max-w-5xl">
+          <TabsList className="grid w-full grid-cols-8 max-w-6xl">
             <TabsTrigger value="map">1. Location</TabsTrigger>
             <TabsTrigger value="environment"  disabled={!location}>2. Environment</TabsTrigger>
             <TabsTrigger value="trees"        disabled={!environmentData}>3. Trees</TabsTrigger>
@@ -280,6 +281,7 @@ const Index = () => {
             <TabsTrigger value="succession"   disabled={recommendations.length === 0}>5. Succession</TabsTrigger>
             <TabsTrigger value="design"       disabled={!location}>6. Design</TabsTrigger>
             <TabsTrigger value="analytics"    disabled={recommendations.length === 0 && plantingAreas.length === 0 && solarAreas.length === 0}>7. Analytics</TabsTrigger>
+            <TabsTrigger value="visualizer"   disabled={!parcel}>8. Explore 3D</TabsTrigger>
           </TabsList>
 
           {/* 1. Location */}
@@ -404,6 +406,26 @@ const Index = () => {
               treeSpecies={treeSpecies || []}
               onExportPdf={handleExportPdf}
             />
+          </TabsContent>
+          {/* 8. Explore 3D */}
+          <TabsContent value="visualizer" className="space-y-4">
+            <div>
+              <h2 className="text-xl font-bold">Explore Your Farm in 3D</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Walk the land as a fox, rabbit, or farmer. Drag the year slider to watch your food forest grow.
+              </p>
+            </div>
+            <Suspense fallback={
+              <div className="flex items-center justify-center h-[700px] rounded-xl border bg-muted text-muted-foreground">
+                Loading 3D engine…
+              </div>
+            }>
+              <FarmVisualizer
+                parcelCoordinates={parcel?.coordinates ?? []}
+                plantingAreas={plantingAreas}
+                treeSpecies={treeSpecies || []}
+              />
+            </Suspense>
           </TabsContent>
         </Tabs>
       </div>
