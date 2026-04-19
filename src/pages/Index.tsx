@@ -308,6 +308,7 @@ const Index = () => {
                 recommendations={recommendations}
                 onSelectTree={handleSelectTree}
                 latitude={location?.lat}
+                longitude={location?.lon}
               />
             ) : (
               <div className="text-center py-12">
