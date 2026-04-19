@@ -121,3 +121,27 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+/* Print styles: hide the app shell, show only the farm plan report */
+#farm-plan-print {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #farm-plan-print,
+  #farm-plan-print * {
+    visibility: visible;
+  }
+
+  #farm-plan-print {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+}

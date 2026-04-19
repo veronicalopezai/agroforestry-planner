@@ -11,8 +11,11 @@ import FarmDesigner from '@/components/farm/FarmDesigner';
 import GuildBuilder from '@/components/farm/GuildBuilder';
 import SuccessionTimeline from '@/components/farm/SuccessionTimeline';
 import SectorOverlay from '@/components/farm/SectorOverlay';
+import SavedDesigns from '@/components/farm/SavedDesigns';
+import FarmPlanPrint from '@/components/farm/FarmPlanPrint';
 import { TreeSpecies, EnvironmentData, TreeRecommendation, PlantingArea, FarmAnalytics } from '@/types/farm';
 import { SectorAnalysis } from '@/types/sector';
+import { FarmDesignSnapshot } from '@/hooks/useSavedDesigns';
 import { Sprout, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { calculateSunSectors } from '@/utils/solarAngles';
@@ -45,25 +48,19 @@ const Index = () => {
 
   const handleLocationSelect = async (lat: number, lon: number) => {
     setLocation({ lat, lon });
-
     try {
       toast.loading('Fetching real-world data…');
-
       const { fetchWeatherData } = await import('@/utils/weatherApi');
 
-      // Climate, wind, and aspect all run in parallel
       const [weatherResult, windResult, aspectResult] = await Promise.allSettled([
         fetchWeatherData(lat, lon),
         fetchWindData(lat, lon),
         fetchAspectAzimuth(lat, lon),
       ]);
 
-      if (weatherResult.status === 'rejected') {
-        throw weatherResult.reason;
-      }
+      if (weatherResult.status === 'rejected') throw weatherResult.reason;
 
       setEnvironmentData(weatherResult.value);
-
       setSectorData({
         wind: windResult.status === 'fulfilled' ? windResult.value : null,
         sunSectors: calculateSunSectors(lat),
@@ -88,13 +85,7 @@ const Index = () => {
         longitude: lon,
       };
       setEnvironmentData(mockEnvironment);
-
-      // Sun sectors are pure math — always available
-      setSectorData({
-        wind: null,
-        sunSectors: calculateSunSectors(lat),
-        aspectAzimuth: null,
-      });
+      setSectorData({ wind: null, sunSectors: calculateSunSectors(lat), aspectAzimuth: null });
     }
   };
 
@@ -155,9 +146,8 @@ const Index = () => {
       } as TreeRecommendation;
     });
 
-    const sorted = scored.sort((a, b) => b.suitabilityScore - a.suitabilityScore);
-    setRecommendations(sorted);
-    toast.success(`Found ${sorted.length} suitable tree species`);
+    setRecommendations(scored.sort((a, b) => b.suitabilityScore - a.suitabilityScore));
+    toast.success(`Found ${scored.length} suitable tree species`);
   };
 
   const handleSelectTree = (tree: TreeRecommendation) => {
@@ -165,14 +155,24 @@ const Index = () => {
     toast.success(`Selected ${tree.common_name} — ready to add to farm design`);
   };
 
-  const handleAddPlantingArea = (area: PlantingArea) => {
-    setPlantingAreas([...plantingAreas, area]);
-  };
-
+  const handleAddPlantingArea    = (area: PlantingArea) => setPlantingAreas(prev => [...prev, area]);
   const handleRemovePlantingArea = (index: number) => {
-    setPlantingAreas(plantingAreas.filter((_, i) => i !== index));
+    setPlantingAreas(prev => prev.filter((_, i) => i !== index));
     toast.success('Planting area removed');
   };
+
+  // Restore a saved design into all state slices
+  const handleLoadDesign = (design: FarmDesignSnapshot) => {
+    if (design.location)       setLocation(design.location);
+    if (design.parcel)         setParcel(design.parcel);
+    if (design.environmentData) setEnvironmentData(design.environmentData);
+    if (design.sectorData)     setSectorData(design.sectorData);
+    if (design.recommendations.length) setRecommendations(design.recommendations);
+    setPlantingAreas(design.plantingAreas);
+    if (design.selectedTree)   setSelectedTree(design.selectedTree);
+  };
+
+  const handleExportPdf = () => window.print();
 
   const analytics: FarmAnalytics | null =
     plantingAreas.length > 0 && treeSpecies && treeSpecies.length > 0
@@ -180,15 +180,14 @@ const Index = () => {
           const speciesMetrics = plantingAreas.map(area => {
             const tree = treeSpecies.find(t => t.id === area.treeSpeciesId);
             if (!tree) return null;
-            const numTrees = area.numberOfTrees;
             return {
               treeSpecies: tree,
-              numberOfTrees: numTrees,
+              numberOfTrees: area.numberOfTrees,
               yearlyRevenueAfterMaturity:
-                numTrees * (tree.average_yield_per_year || 0) * (tree.price_per_kg_fruit || 0),
-              totalWaterConsumption: numTrees * (tree.water_consumption_liters_per_year || 0),
-              totalMaintenanceHours: numTrees * (tree.maintenance_hours_per_year || 0),
-              totalHarvestHours: numTrees * (tree.harvest_hours_per_year || 0),
+                area.numberOfTrees * (tree.average_yield_per_year || 0) * (tree.price_per_kg_fruit || 0),
+              totalWaterConsumption: area.numberOfTrees * (tree.water_consumption_liters_per_year || 0),
+              totalMaintenanceHours: area.numberOfTrees * (tree.maintenance_hours_per_year || 0),
+              totalHarvestHours:     area.numberOfTrees * (tree.harvest_hours_per_year || 0),
               waterEfficiency: tree.water_consumption_liters_per_year
                 ? (tree.average_yield_per_year || 0) / tree.water_consumption_liters_per_year
                 : 0,
@@ -211,30 +210,50 @@ const Index = () => {
             return { year, revenue };
           });
 
-          let cumulativeRevenue = 0;
+          let cumulative = 0;
           let breakEvenYear: number | null = null;
           for (const { year, revenue } of projectedRevenueByYear) {
-            cumulativeRevenue += revenue;
-            if (cumulativeRevenue >= totalInitialInvestment && !breakEvenYear) {
-              breakEvenYear = year;
-              break;
-            }
+            cumulative += revenue;
+            if (cumulative >= totalInitialInvestment && !breakEvenYear) { breakEvenYear = year; break; }
           }
 
           return {
             totalInitialInvestment,
             projectedRevenueByYear,
             breakEvenYear,
-            totalWaterConsumptionPerYear: speciesMetrics.reduce((s, m) => s + m.totalWaterConsumption, 0),
-            totalMaintenanceHoursPerYear: speciesMetrics.reduce((s, m) => s + m.totalMaintenanceHours, 0),
-            totalHarvestHoursPerYear: speciesMetrics.reduce((s, m) => s + m.totalHarvestHours, 0),
+            totalWaterConsumptionPerYear:  speciesMetrics.reduce((s, m) => s + m.totalWaterConsumption, 0),
+            totalMaintenanceHoursPerYear:  speciesMetrics.reduce((s, m) => s + m.totalMaintenanceHours, 0),
+            totalHarvestHoursPerYear:      speciesMetrics.reduce((s, m) => s + m.totalHarvestHours, 0),
             speciesMetrics,
           };
         })()
       : null;
 
+  // Snapshot of current state for save/load
+  const currentSnapshot = {
+    location,
+    parcel,
+    environmentData,
+    sectorData,
+    recommendations,
+    plantingAreas,
+    selectedTree,
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+      {/* Hidden print layout — visible only during window.print() */}
+      <FarmPlanPrint
+        location={location}
+        parcel={parcel}
+        environmentData={environmentData}
+        sectorData={sectorData}
+        recommendations={recommendations}
+        plantingAreas={plantingAreas}
+        treeSpecies={treeSpecies || []}
+        analytics={analytics}
+      />
+
       <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center gap-3">
@@ -243,9 +262,7 @@ const Index = () => {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-foreground">Permaculture Farm Planner</h1>
-              <p className="text-sm text-muted-foreground">
-                Design sustainable, data-driven food forests
-              </p>
+              <p className="text-sm text-muted-foreground">Design sustainable, data-driven food forests</p>
             </div>
           </div>
         </div>
@@ -255,21 +272,18 @@ const Index = () => {
         <Tabs defaultValue="map" className="space-y-6">
           <TabsList className="grid w-full grid-cols-7 max-w-5xl">
             <TabsTrigger value="map">1. Location</TabsTrigger>
-            <TabsTrigger value="environment" disabled={!location}>2. Environment</TabsTrigger>
-            <TabsTrigger value="trees" disabled={!environmentData}>3. Trees</TabsTrigger>
-            <TabsTrigger value="guilds" disabled={recommendations.length === 0}>4. Guilds</TabsTrigger>
-            <TabsTrigger value="succession" disabled={recommendations.length === 0}>5. Succession</TabsTrigger>
-            <TabsTrigger value="design" disabled={!parcel}>6. Design</TabsTrigger>
-            <TabsTrigger value="analytics" disabled={plantingAreas.length === 0}>7. Analytics</TabsTrigger>
+            <TabsTrigger value="environment"  disabled={!location}>2. Environment</TabsTrigger>
+            <TabsTrigger value="trees"        disabled={!environmentData}>3. Trees</TabsTrigger>
+            <TabsTrigger value="guilds"       disabled={recommendations.length === 0}>4. Guilds</TabsTrigger>
+            <TabsTrigger value="succession"   disabled={recommendations.length === 0}>5. Succession</TabsTrigger>
+            <TabsTrigger value="design"       disabled={!parcel}>6. Design</TabsTrigger>
+            <TabsTrigger value="analytics"    disabled={plantingAreas.length === 0}>7. Analytics</TabsTrigger>
           </TabsList>
 
           {/* 1. Location */}
           <TabsContent value="map" className="space-y-6">
             <div className="h-[600px] rounded-lg overflow-hidden shadow-medium border">
-              <MapView
-                onLocationSelect={handleLocationSelect}
-                onParcelDefined={handleParcelDefined}
-              />
+              <MapView onLocationSelect={handleLocationSelect} onParcelDefined={handleParcelDefined} />
             </div>
             {parcel && (
               <div className="p-4 bg-card rounded-lg border">
@@ -286,6 +300,7 @@ const Index = () => {
                 </div>
               </div>
             )}
+            <SavedDesigns currentState={currentSnapshot} onLoad={handleLoadDesign} />
           </TabsContent>
 
           {/* 2. Environment */}
@@ -321,10 +336,7 @@ const Index = () => {
 
           {/* 4. Guilds */}
           <TabsContent value="guilds" className="space-y-6">
-            <GuildBuilder
-              recommendations={recommendations}
-              treeSpecies={treeSpecies || []}
-            />
+            <GuildBuilder recommendations={recommendations} treeSpecies={treeSpecies || []} />
           </TabsContent>
 
           {/* 5. Succession */}
@@ -340,9 +352,7 @@ const Index = () => {
           <TabsContent value="design" className="space-y-6">
             {parcel ? (
               <div className="space-y-6">
-                {/* Sector analysis panel */}
                 {sectorData && <SectorOverlay sectorData={sectorData} />}
-
                 <FarmDesigner
                   selectedTree={selectedTree}
                   parcelAreaHectares={parcel.areaHectares}
@@ -354,7 +364,6 @@ const Index = () => {
                   recommendations={recommendations}
                   onSelectTree={handleSelectTree}
                 />
-
                 <div className="h-[600px] rounded-lg overflow-hidden shadow-medium border">
                   <MapView
                     onLocationSelect={() => {}}
@@ -377,7 +386,12 @@ const Index = () => {
 
           {/* 7. Analytics */}
           <TabsContent value="analytics" className="space-y-6">
-            <AnalyticsDashboard analytics={analytics} />
+            <AnalyticsDashboard
+              analytics={analytics}
+              plantingAreas={plantingAreas}
+              treeSpecies={treeSpecies || []}
+              onExportPdf={handleExportPdf}
+            />
           </TabsContent>
         </Tabs>
       </div>
