@@ -1,73 +1,54 @@
-# Welcome to your Lovable project
+# Agroforestry Farm Planner
 
-## Project info
+A planning tool for designing climate-aware agroforestry plots.
 
-**URL**: https://lovable.dev/projects/b37d6676-db10-41eb-995f-7e1f5a8a064b
+- **Location & parcel mapping** — pick a site on the map and draw your parcel boundary
+- **Environment data** — monthly temperature, rainfall, and sunshine hours pulled from the Open-Meteo API
+- **Tree recommendations** — species suggestions from a Supabase-backed database, filtered to site conditions
+- **Farm design** — lay out planting areas and preview the layout
+- **Analytics** — review projected outcomes for the designed farm
 
-## How can I edit this code?
+## Stack
 
-There are several ways of editing your application.
+React · TypeScript · Vite · Tailwind CSS · shadcn/ui · TanStack Query · Supabase · Leaflet · Open-Meteo API
 
-**Use Lovable**
+## Getting started
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/b37d6676-db10-41eb-995f-7e1f5a8a064b) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+Requires Node.js (v18 or newer recommended).
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+# Install dependencies
+npm install
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# Copy the env template and fill in your Supabase values
+cp .env.example .env.local
+# then edit .env.local with your VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
 
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Start the dev server
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The dev server runs on port 8080 by default. Adjust in `vite.config.ts` if needed.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Environment variables
 
-**Use GitHub Codespaces**
+| Variable                         | Description                                    |
+| -------------------------------- | ---------------------------------------------- |
+| `VITE_SUPABASE_URL`              | Your Supabase project URL                      |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`  | Supabase anon (publishable) key                |
+| `VITE_SUPABASE_PROJECT_ID`       | Supabase project ID                            |
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Keep environment variables in `.env.local` (gitignored). Never commit real credentials.
 
-## What technologies are used for this project?
+## Scripts
 
-This project is built with:
+| Command           | What it does                   |
+| ----------------- | ------------------------------ |
+| `npm run dev`     | Start the Vite dev server      |
+| `npm run build`   | Build for production           |
+| `npm run preview` | Preview the production build   |
+| `npm run lint`    | Run ESLint                     |
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## License
 
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/b37d6676-db10-41eb-995f-7e1f5a8a064b) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+All rights reserved. See `LICENSE` for details.
